@@ -299,6 +299,9 @@ def _umulhi_64(a, b):
 def _dot_scaled_scale_to_f32(scale_handle, compute_type):
     scale = scale_handle.data
     assert scale.dtype in (np.uint8, np.int8)
+    if not scale_handle.dtype.is_int():
+        # NVFP4 block scales are E4M3 values, not E8M0 exponent bytes.
+        return _mxfp_value_handle_to_float32(scale_handle)
     bits = scale.view(np.uint8).astype(np.int32) << 23
     if compute_type == tl.bfloat16 and scale_handle.dtype.is_int():
         # E8M0 byte zero is 2^-127, which rounds to zero in FP16.
